@@ -15,7 +15,7 @@ custom models (`ItemDisplay` entities) - no particles.
 3. In `plugins/Excalibur/config.yml` set:
    ```yaml
    resource-pack:
-     url: "https://github.com/<you>/<repo>/releases/latest/download/Excalibur-ResourcePack.zip"
+     url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
      sha1: "<contents of resourcepack.sha1 from the release>"
    ```
    (or install the pack through `server.properties`), then `/excalibur reload`.
