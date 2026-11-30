@@ -24,11 +24,11 @@ jobs:
       - name: Build plugin jar
         run: mvn -B package --file plugin/pom.xml
 
-      - name: Zip resource pack
+      # The pack zip is committed in dist/ so its SHA-1 never changes between builds.
+      # After editing resourcepack/, re-zip its CONTENTS into dist/ and update sha1 in config.yml.
+      - name: Prepare resource pack
         run: |
-          cd resourcepack
-          zip -r ../Excalibur-ResourcePack.zip pack.mcmeta assets
-          cd ..
+          cp dist/Excalibur-ResourcePack.zip Excalibur-ResourcePack.zip
           sha1sum Excalibur-ResourcePack.zip | tee resourcepack.sha1
 
       - uses: actions/upload-artifact@v4
