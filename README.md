@@ -16,7 +16,7 @@ custom models (`ItemDisplay` entities) - no particles.
    ```yaml
    resource-pack:
      url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-     sha1: "<contents of resourcepack.sha1 from the release>"
+     sha1: "b6f5575cacdd59e4e72c6bf0894531c41358a43b"
    ```
    (or install the pack through `server.properties`), then `/excalibur reload`.
 4. `/excalibur` gives you the sword. `/excalibur give <player>` gives it to someone else.
@@ -41,3 +41,8 @@ All damage, radius, range and cooldown values are in `plugins/Excalibur/config.y
 ## Credits / art
 Sword and effect textures are pixel art made for this project. Make sure you only publish art you have
 the right to share.
+
+## Updating the resource pack
+`dist/Excalibur-ResourcePack.zip` is committed so its SHA-1 stays fixed. If you change anything in `resourcepack/`:
+re-zip its contents (`pack.mcmeta` at the zip root) over `dist/Excalibur-ResourcePack.zip`, run `sha1sum` on it,
+and update `sha1` in `config.yml`.
