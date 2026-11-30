@@ -1,0 +1,34 @@
+# ---------------- Resource pack ----------------
+# Host the zip from /resourcepack (e.g. GitHub release, your own web server) and paste the link here.
+# Leave url empty if you install the pack some other way (server.properties, Mojang-style, manually).
+resource-pack:
+  url: ""
+  sha1: ""          # 40 hex characters, optional but recommended
+  force: true
+
+# ---------------- Abilities ----------------
+# Right click        -> Divine Judgement
+# Left click (air)   -> Holy Slash
+# Shift + Right click-> Avalon Sanctuary
+divine-judgement:
+  cooldown: 25      # seconds
+  range: 32         # how far you can target
+  radius: 4.5       # blast radius (blocks)
+  damage: 20.0
+  undead-multiplier: 1.5
+  hit-players: true
+
+holy-slash:
+  cooldown: 3
+  damage: 9.0
+  range: 20
+  speed: 1.0        # blocks per tick
+  size: 5.0         # visual size in blocks
+  hit-players: true
+
+avalon-sanctuary:
+  cooldown: 40
+  duration: 8       # seconds
+  radius: 6.0
+  heal-per-second: 2.0
+  undead-damage-per-second: 4.0

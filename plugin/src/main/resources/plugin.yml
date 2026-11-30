@@ -1,0 +1,15 @@
+name: Excalibur
+version: ${project.version}
+main: dev.excalibur.ExcaliburPlugin
+api-version: '1.21'
+description: Excalibur - a holy longsword with model-based abilities
+commands:
+  excalibur:
+    description: Give yourself (or someone) Excalibur
+    usage: /excalibur [give <player>] | reload
+    permission: excalibur.admin
+permissions:
+  excalibur.admin:
+    default: op
+  excalibur.use:
+    default: true
