@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build plugin jar
+        run: mvn -B package --file plugin/pom.xml
+
+      - name: Zip resource pack
+        run: |
+          cd resourcepack
+          zip -r ../Excalibur-ResourcePack.zip pack.mcmeta assets
+          cd ..
+          sha1sum Excalibur-ResourcePack.zip | tee resourcepack.sha1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Excalibur
+          path: |
+            plugin/target/Excalibur-*.jar
+            Excalibur-ResourcePack.zip
+            resourcepack.sha1
+
+      # Pushing a tag like v1.0.0 publishes a release with the jar + pack attached
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            plugin/target/Excalibur-*.jar
+            Excalibur-ResourcePack.zip
+            resourcepack.sha1
