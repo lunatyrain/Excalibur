@@ -16,7 +16,7 @@ custom models (`ItemDisplay` entities) - no particles.
    ```yaml
    resource-pack:
      url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-     sha1: "b6f5575cacdd59e4e72c6bf0894531c41358a43b"
+     sha1: "5ec59d216017ee8c2aa6beb7d894ff4976ea7bd6"
    ```
    (or install the pack through `server.properties`), then `/excalibur reload`.
 4. `/excalibur` gives you the sword. `/excalibur give <player>` gives it to someone else.

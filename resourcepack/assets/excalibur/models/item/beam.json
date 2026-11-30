@@ -1,7 +1,7 @@
 {
   "textures": {
-    "0": "excalibur:effect/beam",
-    "particle": "excalibur:effect/beam"
+    "0": "excalibur:item/beam",
+    "particle": "excalibur:item/beam"
   },
   "elements": [
     {

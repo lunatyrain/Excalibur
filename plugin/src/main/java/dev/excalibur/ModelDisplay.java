@@ -26,6 +26,12 @@ public final class ModelDisplay {
     private ModelDisplay() {}
 
     public static ItemDisplay spawn(Location loc, String model, Display.Billboard billboard) {
+        return spawn(loc, model, billboard,
+                new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.001f), new Quaternionf()));
+    }
+
+    /** Spawn with an exact starting transform so nothing animates in from a default pose. */
+    public static ItemDisplay spawn(Location loc, String model, Display.Billboard billboard, Transformation initial) {
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemMeta meta = stack.getItemMeta();
         meta.setItemModel(NamespacedKey.fromString("excalibur:" + model));
@@ -42,7 +48,7 @@ public final class ModelDisplay {
             e.setTeleportDuration(1);
             e.setInterpolationDelay(0);
             e.setInterpolationDuration(0);
-            e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.001f), new Quaternionf()));
+            e.setTransformation(initial);
         });
         LIVE.add(d);
         return d;

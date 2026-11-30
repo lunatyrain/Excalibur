@@ -1,7 +1,7 @@
 {
   "textures": {
-    "0": "excalibur:effect/magic_circle",
-    "particle": "excalibur:effect/magic_circle"
+    "0": "excalibur:item/magic_circle",
+    "particle": "excalibur:item/magic_circle"
   },
   "elements": [
     {

@@ -1,7 +1,7 @@
 {
   "textures": {
-    "0": "excalibur:effect/slash",
-    "particle": "excalibur:effect/slash"
+    "0": "excalibur:item/slash",
+    "particle": "excalibur:item/slash"
   },
   "elements": [
     {

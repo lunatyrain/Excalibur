@@ -127,10 +127,12 @@ public final class DivineJudgement extends BukkitRunnable {
     private void spawnSword() {
         float tipDist = SWORD_SCALE * 0.62f;
         Location loc = ground.clone().add(0, tipDist - 0.3, 0);   // blade tip sinks slightly into the floor
-        sword = ModelDisplay.spawn(loc, "excalibur", Display.Billboard.VERTICAL);
-        // point the blade straight down (model tip is up-right, rotate -135 degrees around Z)
-        ModelDisplay.set(sword, 0, SWORD_DROP, 0, new Quaternionf().rotateZ((float) Math.toRadians(-135)),
-                SWORD_SCALE, SWORD_SCALE, SWORD_SCALE, 0);
+        // blade pointing straight down (model tip is up-right -> rotate -135 degrees around Z),
+        // starting high in the sky with the final rotation already applied
+        sword = ModelDisplay.spawn(loc, "excalibur", Display.Billboard.VERTICAL,
+                new org.bukkit.util.Transformation(new org.joml.Vector3f(0, SWORD_DROP, 0),
+                        new Quaternionf().rotateZ((float) Math.toRadians(-135)),
+                        new org.joml.Vector3f(SWORD_SCALE), new Quaternionf()));
         world.playSound(ground, Sound.ITEM_TRIDENT_THUNDER, 3.0f, 0.6f);
     }
 

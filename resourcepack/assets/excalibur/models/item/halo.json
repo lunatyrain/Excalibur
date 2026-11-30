@@ -1,7 +1,7 @@
 {
   "textures": {
-    "0": "excalibur:effect/halo",
-    "particle": "excalibur:effect/halo"
+    "0": "excalibur:item/halo",
+    "particle": "excalibur:item/halo"
   },
   "elements": [
     {
