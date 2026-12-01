@@ -208,13 +208,12 @@ public final class StonePull extends BukkitRunnable {
         if (tick == TUG_AT) {
             float step = progress + 1;
             player.swingMainHand();
-            world.playSound(base, Sound.BLOCK_GRINDSTONE_USE, 1.6f, 0.55f + 0.12f * step);
+            if (success) world.playSound(base, Sound.BLOCK_GRINDSTONE_USE, 1.6f, 0.55f + 0.12f * step);
             world.playSound(base, Sound.BLOCK_STONE_HIT, 1.5f, 0.6f);
             world.playSound(base, Sound.BLOCK_CHAIN_PLACE, 1.2f, 0.5f + 0.1f * step);
         }
         if (tick == 4 && success && !finalPull) {
             world.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.8f, 0.8f + 0.15f * endProgress);
-            world.playSound(base, Sound.BLOCK_ANVIL_PLACE, 0.6f, 0.5f);
         }
         // only the pull that is about to free the sword gets the big magic build-up
         if (finalPull && success) {
