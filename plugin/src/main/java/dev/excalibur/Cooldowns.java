@@ -10,7 +10,6 @@ import java.util.UUID;
 public final class Cooldowns {
     public enum Ability {
         JUDGEMENT("divine-judgement", "Judgement"),
-        SLASH("holy-slash", "Slash"),
         SANCTUARY("avalon-sanctuary", "Sanctuary");
 
         public final String configKey;

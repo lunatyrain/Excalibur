@@ -1,5 +1,4 @@
 import math, os, random
-import numpy as np
 from PIL import Image, ImageDraw
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resourcepack", "assets", "excalibur", "textures", "item") + os.sep
@@ -219,121 +218,10 @@ def halo():
     return a.save("halo.png")
 
 
-# ------------------------------------------------------------------ Godot "Procedural Cyclic Slash" port
-# Ported from https://godotshaders.com/shader/procedural-cyclic-slash/ (CC0, by Alkaliii).
-# Uses the author's quick-start settings; only the colour lookup is changed to yellow and
-# anim_rot_amt is 0 so the arc stays pointing forward while the noise scrolls through it.
-
-def gtex(stops, x):
-    """GradientTexture1D lookup (linear, clamped). stops = [(offset, value-or-rgb)]"""
-    offs = [s[0] for s in stops]
-    vals = np.array([s[1] for s in stops], dtype=float)
-    if vals.ndim == 1:
-        return np.interp(x, offs, vals)
-    return np.stack([np.interp(x, offs, vals[:, k]) for k in range(vals.shape[1])], axis=-1)
-
-WIDTH = [(0.2, 1.0), (0.5, 0.0), (0.52, 1.0)]
-LENGTH = [(0.25, 1.0), (0.4, 0.5), (0.6, 0.0), (0.65, 0.5), (0.7, 1.0)]
-HIGHLIGHT = [(0.5, 0.0), (0.52, 1.0), (0.54, 0.0)]
-YELLOW = [(0.0, (190, 95, 0)), (0.1, (255, 196, 30)), (0.2, (255, 244, 170))]
-
-CELL_MAX = 90.0
-NU, NV = 6, 2     # cellular noise cells across the 512x128 noise texture (u = radius, v = angle)
-
-def cellular(u, v, seed=7):
-    """tileable Manhattan-distance cellular noise, F1, ~[0,1]"""
-    rnd = np.random.RandomState(seed)
-    pts = rnd.rand(NV, NU, 2)
-    uu = (u % 1.0) * NU
-    vv = (v % 1.0) * NV
-    iu = np.floor(uu).astype(int); iv = np.floor(vv).astype(int)
-    best = np.full(u.shape, 1e9)
-    for dv in (-1, 0, 1):
-        for du in (-1, 0, 1):
-            cu = iu + du; cv = iv + dv
-            fp = pts[cv % NV, cu % NU]
-            fx = cu + fp[..., 0]; fy = cv + fp[..., 1]
-            # manhattan distance in texture-pixel proportions (512 wide cell = 512/NU px, 128/NV px)
-            dist = np.abs(uu - fx) * (512 / NU) + np.abs(vv - fy) * (128 / NV)
-            best = np.minimum(best, dist)
-    return np.clip(best / CELL_MAX, 0, 1)
-
-def ease_in_out(x):
-    return (1 - np.sqrt(1 - (2 * x) ** 2)) / 2 if x < 0.5 else (np.sqrt(1 - (-2 * x + 2) ** 2) + 1) / 2
-
-def slash_frame(p, size=128, rotate_all=285.0, zoom=0.6, anim_rot=0.0):
-    ys, xs = np.mgrid[0:size, 0:size]
-    U = (xs + 0.5) / size
-    V = (ys + 0.5) / size
-
-    def rot(x, y, ang):
-        a = math.radians(ang)
-        x -= 0.5; y -= 0.5
-        nx = x * math.sin(a) - y * -math.cos(a) * -1  # placeholder replaced below
-        return nx
-    # GLSL: mat2(vec2(sin,-cos), vec2(cos,sin)); uv = uv * M  ->  (x*sin - y*cos, x*cos + y*sin)
-    def rot2(x, y, ang):
-        a = math.radians(ang)
-        x = x - 0.5; y = y - 0.5
-        return (x * math.sin(a) - y * math.cos(a) + 0.5, x * math.cos(a) + y * math.sin(a) + 0.5)
-
-    rx, ry = rot2(U, V, rotate_all)
-    dx, dy = rx - 0.5, ry - 0.5
-    radius = np.sqrt(dx * dx + dy * dy) * 2.0
-    angle = np.arctan2(dy, dx) / (2 * math.pi)
-    au = (radius * zoom) % 1.0
-    av = (angle * 1.0) % 1.0
-
-    b = np.clip(cellular(au, av - p) * 1.45, 0, 1)
-    wm = np.interp(au, [s[0] for s in WIDTH], [s[1] for s in WIDTH])
-    # length mask: rotate(aUV - (0, e), 0.5, 180deg).x == aUV.y - e (1D texture only reads x)
-    e = ease_in_out(p * anim_rot)
-    lx = (av - e) % 1.0
-    lm = np.interp(lx, [s[0] for s in LENGTH], [s[1] for s in LENGTH])
-    pre = (b - wm) - lm
-    col = gtex(YELLOW, np.clip(pre * U, 0, 1)) / 255.0
-    hl = np.clip(np.interp(au, [s[0] for s in HIGHLIGHT], [s[1] for s in HIGHLIGHT]) - lm, 0, 1)
-    rgb = np.clip(col + hl[..., None], 0, 1)
-    thr = abs(math.cos(p * math.pi))
-    alpha = ((pre >= thr) | (hl * 0.2 >= min(thr, 0.2)) & (hl > 0.5)).astype(float)
-    return rgb, alpha, (av, lx)
-
-
-def arc_heading():
-    """image-space angle (deg, y down) of the slash arc's centre, so we can rotate it to face 'up' in the texture"""
-    rgb, alpha, _ = slash_frame(0.5)
-    ys, xs = np.nonzero(alpha > 0)
-    cx = (xs.mean() + 0.5) - 64; cy = (ys.mean() + 0.5) - 64
-    return math.degrees(math.atan2(cy, cx))
-
-
-def slash_frames(n=10, size=128):
-    head = arc_heading()
-    # rotate every frame so the arc centre points to the TOP of the image (model "front")
-    spin = -90.0 - head
-    frames = []
-    for i in range(n):
-        p = 0.3 + 0.4 * (i + 0.5) / n
-        rgb, alpha, _ = slash_frame(p, size)
-        # quantise colour to a few steps for a pixel-art look
-        rgb = np.round(rgb * 5) / 5
-        img = np.dstack([rgb * 255, alpha * 255]).astype(np.uint8)
-        im = Image.fromarray(img, "RGBA").rotate(-spin, resample=Image.NEAREST)
-        frames.append(im)
-    return frames
-
-
 if __name__ == "__main__":
     ims = [circle1(), circle2(), circle3(), circle4(), circle5(), halo()]
-    fr = slash_frames()
-    for i, f in enumerate(fr):
-        f.save(OUT + f"slash_{i}.png")
     # previews
     sheet = Image.new("RGBA", (256 * 3, 256 * 2), (18, 18, 36, 255))
     for i, im in enumerate(ims):
         sheet.alpha_composite(im, ((i % 3) * 256, (i // 3) * 256))
     sheet.save("circles_preview.png")
-    s2 = Image.new("RGBA", (128 * 5, 128 * 2), (30, 60, 30, 255))
-    for i, f in enumerate(fr):
-        s2.alpha_composite(f, ((i % 5) * 128, (i // 5) * 128))
-    s2.save("slash_preview.png")

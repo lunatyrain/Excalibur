@@ -21,9 +21,7 @@ public final class AbilityListener implements Listener {
         if (!ExcaliburItem.is(e.getItem()) || !p.hasPermission("excalibur.use")) return;
 
         Action a = e.getAction();
-        if (a == Action.LEFT_CLICK_AIR) {
-            use(p, Cooldowns.Ability.SLASH, () -> { HolySlash.cast(plugin, p); return true; });
-        } else if (a == Action.RIGHT_CLICK_AIR || a == Action.RIGHT_CLICK_BLOCK) {
+        if (a == Action.RIGHT_CLICK_AIR || a == Action.RIGHT_CLICK_BLOCK) {
             if (p.isSneaking()) {
                 use(p, Cooldowns.Ability.SANCTUARY, () -> { AvalonSanctuary.cast(plugin, p); return true; });
             } else {

@@ -37,8 +37,6 @@ public final class ExcaliburItem {
                 Component.empty(),
                 line("Right Click  \u2736 Divine Judgement", TextColor.color(0xFFD866)),
                 line("  A holy blade falls from the heavens.", NamedTextColor.DARK_GRAY),
-                line("Left Click (air)  \u2736 Holy Slash", TextColor.color(0xFFD866)),
-                line("  Launch a crescent wave of light.", NamedTextColor.DARK_GRAY),
                 line("Shift + Right Click  \u2736 Avalon Sanctuary", TextColor.color(0xFFD866)),
                 line("  A sacred circle heals allies, burns undead.", NamedTextColor.DARK_GRAY)
         ));

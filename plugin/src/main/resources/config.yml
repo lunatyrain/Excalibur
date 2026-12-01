@@ -3,12 +3,11 @@
 # Leave url empty if you install the pack some other way (server.properties, Mojang-style, manually).
 resource-pack:
   url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-  sha1: "0a40e3a3296c6482f66675d97c9f7ed8a15531e9"
+  sha1: "1ee591a0a37c255fbbc3bf84997f5254e0f1929d"
   force: true
 
 # ---------------- Abilities ----------------
 # Right click        -> Divine Judgement
-# Left click (air)   -> Holy Slash
 # Shift + Right click-> Avalon Sanctuary
 divine-judgement:
   cooldown: 25      # seconds
@@ -16,14 +15,6 @@ divine-judgement:
   radius: 4.5       # blast radius (blocks)
   damage: 20.0
   undead-multiplier: 1.5
-  hit-players: true
-
-holy-slash:
-  cooldown: 3
-  damage: 9.0
-  range: 20
-  speed: 1.0        # blocks per tick
-  size: 5.0         # visual size in blocks
   hit-players: true
 
 avalon-sanctuary:
