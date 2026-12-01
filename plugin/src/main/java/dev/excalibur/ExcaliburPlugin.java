@@ -29,6 +29,8 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        SwordStone.init(this);
+        Bukkit.getPluginManager().registerEvents(new StoneListener(this), this);
         Bukkit.getPluginManager().registerEvents(new AbilityListener(this), this);
         Bukkit.getPluginManager().registerEvents(this, this);
         var cmd = getCommand("excalibur");
@@ -44,6 +46,8 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
 
     @Override
     public void onDisable() {
+        StonePull.abortAll();        // put the sword back in the stone (or hand it over if already pulled)
+        CollectAnimation.abortAll();
         ModelDisplay.removeAll();
     }
 
@@ -88,6 +92,15 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
             s.sendMessage(Component.text("Excalibur config reloaded.", NamedTextColor.GOLD));
             return true;
         }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("summon")) {
+            SwordStone.summonFor(s, java.util.Arrays.copyOfRange(a, 1, a.length));
+            return true;
+        }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("clearstones")) {
+            int n = SwordStone.clearAll();
+            s.sendMessage(Component.text("Removed " + n + " sword-stone parts from loaded chunks.", NamedTextColor.GOLD));
+            return true;
+        }
         Player target;
         if (a.length >= 2 && a[0].equalsIgnoreCase("give")) {
             target = Bukkit.getPlayer(a[1]);
@@ -100,13 +113,14 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
         }
         Map<Integer, org.bukkit.inventory.ItemStack> left = target.getInventory().addItem(ExcaliburItem.create());
         left.values().forEach(i -> target.getWorld().dropItem(target.getLocation(), i));
+        CollectAnimation.play(this, target, null, null);
         s.sendMessage(Component.text("Excalibur given to " + target.getName() + ".", NamedTextColor.GOLD));
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
-        if (a.length == 1) return List.of("give", "reload");
+        if (a.length == 1) return List.of("give", "reload", "summon", "clearstones");
         if (a.length == 2 && a[0].equalsIgnoreCase("give"))
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         return List.of();

@@ -8,6 +8,22 @@ custom models (`ItemDisplay` entities) - no particles.
 | Right click | **Divine Judgement** - a magic circle blooms, halos rise, a giant Excalibur falls and stabs the ground, a pillar of light erupts. Area damage, bonus vs undead. |
 | Shift + Right click | **Avalon Sanctuary** - a circle follows you, healing players and burning undead. |
 
+## Sword in the Stone
+| Command | What it does |
+|---|---|
+| `/summon excalibur [x y z]` | Places a boulder with Excalibur stuck in it (a few blocks in front of you if no coordinates). Needs `excalibur.admin`. |
+| `/excalibur summon [x y z]` | Same thing, works from command blocks too (`~ ~1 ~` is supported). |
+| `/excalibur clearstones` | Removes every stone in loaded chunks. |
+
+Right-click the stone (permission `excalibur.pull`, default on) and the player strains to pull the blade free:
+four tugs, a rumbling stone, a magic circle, then lightning (visual only), a pillar of light, and the sword
+flies to the player and is absorbed. The item is handed over at that moment. The player is rooted while pulling.
+
+**Collect animation:** picking Excalibur up (or `/excalibur give`) plays a circle, rising halos, a light pillar and a
+golden sword that rises, spins and plunges into the player. All models, no particles.
+
+Stats match a vanilla netherite sword (+7 damage, -2.4 attack speed).
+
 ## Install
 1. Download `Excalibur-<version>.jar` and `Excalibur-ResourcePack.zip` from the [latest release](../../releases/latest).
 2. Put the jar in your server's `plugins/` folder and start the server once.

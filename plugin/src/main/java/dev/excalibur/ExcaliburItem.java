@@ -33,23 +33,18 @@ public final class ExcaliburItem {
         m.displayName(Component.text("Excalibur", TextColor.color(0xFFD866))
                 .decoration(TextDecoration.BOLD, true).decoration(TextDecoration.ITALIC, false));
         m.lore(List.of(
-                line("The sword of the once and future king.", NamedTextColor.GRAY),
-                Component.empty(),
-                line("Right Click  \u2736 Divine Judgement", TextColor.color(0xFFD866)),
-                line("  A holy blade falls from the heavens.", NamedTextColor.DARK_GRAY),
-                line("Shift + Right Click  \u2736 Avalon Sanctuary", TextColor.color(0xFFD866)),
-                line("  A sacred circle heals allies, burns undead.", NamedTextColor.DARK_GRAY)
+                line("The sword of the once and future king.", NamedTextColor.GRAY)
         ));
         m.setUnbreakable(true);
         m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         m.setEnchantmentGlintOverride(true);
 
-        // Replacing the default modifiers, so we set both damage and speed (vanilla netherite: +7 / -2.4).
+        // Same stats as a vanilla netherite sword: +7 attack damage (8 total with the base 1) and -2.4 attack speed.
         m.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
-                NamespacedKey.minecraft("base_attack_damage"), 11.0,
+                NamespacedKey.minecraft("base_attack_damage"), 7.0,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
         m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
-                NamespacedKey.minecraft("base_attack_speed"), -2.2,
+                NamespacedKey.minecraft("base_attack_speed"), -2.4,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
 
         m.getPersistentDataContainer().set(TAG, PersistentDataType.BYTE, (byte) 1);
