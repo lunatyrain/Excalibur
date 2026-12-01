@@ -218,4 +218,11 @@ public final class DivineJudgement extends BukkitRunnable {
         ModelDisplay.remove(beam);
         rings.forEach(Ring::kill);
     }
+
+    /** Kept only because HolySlash still calls it; Divine Judgement itself no longer uses it. */
+    static boolean isUndead(LivingEntity e) {
+        return e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof Phantom
+                || e instanceof Wither || e instanceof SkeletonHorse || e instanceof ZombieHorse
+                || e instanceof Zoglin;
+    }
 }
