@@ -42,12 +42,18 @@ public final class StonePull extends BukkitRunnable {
     private static final Map<String, StonePull> BY_STONE = new HashMap<>();
     private static final Map<UUID, StonePull> BY_PLAYER = new HashMap<>();
 
-    private static final int[] TUGS = {8, 24, 40, 54};
-    private static final int RIP = 66;          // sword leaves the stone
+    // One right-click = one pull. A pull is: wind-up, a tug at TUG_AT, then it either works or not.
+    private static final int TUG_AT = 8;        // the tug (arm swing, grinding, the blade moves)
+    private static final int FAIL_AT = 16;      // a failed pull gives up here
+    private static final int NOTCH_END = 22;    // a successful (non-final) pull ends here
+    // the final pull also blooms the magic circle and then rips the sword out
+    private static final int CIRCLE_AT = 14, RUNES_AT = 18;
+    private static final int RIP = 38;          // sword leaves the stone
+    private static final int PULL = 10;         // ticks of pulling straight up out of the stone before it turns over
     private static final int FLIP = 16;         // ticks it takes to turn from blade-down to blade-up
-    private static final int REVEAL = RIP + FLIP; // upright: lightning, pillar of light, title
+    private static final int REVEAL = RIP + PULL + FLIP; // upright: lightning, pillar of light, title
     private static final int COLLECT = REVEAL + 26;
-    private static final float RAISE_PER_TUG = 0.15f;
+    private static final float TOTAL_RAISE = 0.6f; // how far the sword has lifted just before it rips free (< stone depth)
 
     private static final class Piece {
         final BlockDisplay display;
@@ -79,12 +85,18 @@ public final class StonePull extends BukkitRunnable {
     private final List<Ring> ringList = new ArrayList<>();
 
     private int tick = 0;
-    private int lastTug = -100;
-    private int tugsDone = 0;
+    private final int needed;          // successful pulls required (sword-stone.pulls-needed)
+    private final float perPull;       // how far each successful pull lifts the sword
+    private int progress;              // successful pulls so far, before this one
+    private final boolean finalPull;   // this pull would free the sword if it succeeds
+    private final boolean resetOnFail;
     private float spin = 0f;
     private boolean ripped = false;
     private boolean handedOver = false;
     private boolean given = false;
+    private final boolean success;     // decided when the pull starts (sword-stone.success-chance)
+    private boolean failed = false;
+    private int failAt = 0;
     private static final float BEAM_W = 2.2f;
 
     // ------------------------------------------------------------------ entry points
@@ -127,6 +139,13 @@ public final class StonePull extends BukkitRunnable {
         this.base = in.getLocation().clone();
         this.world = base.getWorld();
         this.stuckTip = SwordStone.stuckTip(base);
+        this.success = ThreadLocalRandom.current().nextDouble()
+                < plugin.getConfig().getDouble("sword-stone.success-chance", 0.5);
+        this.needed = Math.max(1, plugin.getConfig().getInt("sword-stone.pulls-needed", 4));
+        this.progress = Math.max(0, Math.min(needed - 1, SwordStone.progressOf(in)));
+        this.perPull = TOTAL_RAISE / needed;
+        this.finalPull = progress + 1 >= needed;
+        this.resetOnFail = plugin.getConfig().getBoolean("sword-stone.fail-resets-progress", false);
 
         for (Entity e : world.getNearbyEntities(base, 3, 3, 3)) {
             if (e instanceof BlockDisplay bd && id.equals(SwordStone.idOf(bd))) pieces.add(new Piece(bd, base));
@@ -138,6 +157,7 @@ public final class StonePull extends BukkitRunnable {
     public void run() {
         try {
             tick++;
+            if (failed) { failPhase(); return; }
             if (!ripped && (!player.isOnline() || player.isDead() || !player.getWorld().equals(world)
                     || player.getLocation().distanceSquared(base) > 144)) {
                 abort();
@@ -146,8 +166,10 @@ public final class StonePull extends BukkitRunnable {
 
             if (tick == 1) begin();
             if (!ripped) tugPhase();
-            if (tick == RIP) rip();
-            if (tick == REVEAL) reveal();
+            if (tick == FAIL_AT && !success) { fail(); return; }
+            if (tick == NOTCH_END && success && !finalPull) { notchDone(); return; }
+            if (tick == RIP && success && finalPull) rip();
+            if (tick == REVEAL && ripped) reveal();
             if (ripped) risePhase();
 
             animateCircle();
@@ -156,7 +178,7 @@ public final class StonePull extends BukkitRunnable {
             }
             if (beam != null) animateBeam();
 
-            if (tick == COLLECT) handOver();
+            if (tick == COLLECT && ripped) handOver();
         } catch (Throwable t) {
             plugin.getLogger().warning("Sword stone error: " + t);
             if (ripped) { giveSword(); cleanup(); } else abort();
@@ -175,28 +197,32 @@ public final class StonePull extends BukkitRunnable {
 
     // ------------------------------------------------------------------ phase 1: tugging
     private void tugPhase() {
-        for (int i = 0; i < TUGS.length; i++) {
-            if (tick == TUGS[i]) {
-                tugsDone = i + 1;
-                lastTug = tick;
-                player.swingMainHand();
-                world.playSound(base, Sound.BLOCK_GRINDSTONE_USE, 1.6f, 0.55f + 0.12f * tugsDone);
-                world.playSound(base, Sound.BLOCK_STONE_HIT, 1.5f, 0.6f);
-                world.playSound(base, Sound.BLOCK_CHAIN_PLACE, 1.2f, 0.5f + 0.1f * tugsDone);
+        if (tick == TUG_AT) {
+            float step = progress + 1;
+            player.swingMainHand();
+            world.playSound(base, Sound.BLOCK_GRINDSTONE_USE, 1.6f, 0.55f + 0.12f * step);
+            world.playSound(base, Sound.BLOCK_STONE_HIT, 1.5f, 0.6f);
+            world.playSound(base, Sound.BLOCK_CHAIN_PLACE, 1.2f, 0.5f + 0.1f * step);
+        }
+        // only the pull that is about to free the sword gets the big magic build-up
+        if (finalPull && success) {
+            if (tick == CIRCLE_AT) circle = spawnCircle();
+            if (tick == RUNES_AT) runes = ModelDisplay.spawn(base.clone().add(0, 0.05, 0), "halo", Display.Billboard.FIXED);
+            if (tick == 16 || tick == 26 || tick == 33) {
+                ringList.add(new Ring(base.clone().add(0, 0.05, 0), 6.5f, 30, 6f));
+                world.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.8f, 0.7f + tick * 0.01f);
             }
         }
-        if (tick == 30) circle = spawnCircle();
-        if (tick == 36) runes = ModelDisplay.spawn(base.clone().add(0, 0.05, 0), "halo", Display.Billboard.FIXED);
-        if (tick == 34 || tick == 48 || tick == 58) {
-            ringList.add(new Ring(base.clone().add(0, 0.05, 0), 6.5f, 30, 6f));
-            world.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.8f, 0.7f + tick * 0.01f);
+
+        float since = tick - TUG_AT;
+        float amp = since < 0 ? 0f : Math.max(0f, 1f - since / 10f);
+
+        // sword: a successful tug lifts it one notch; a failed tug only budges it, then it settles back
+        float raise = raise(progress);
+        if (since >= 0) {
+            if (success) raise += perPull * ModelDisplay.easeOutCubic(since / 4f);
+            else raise += 0.07f * (float) Math.sin(Math.min(1f, since / 6f) * Math.PI);
         }
-
-        float amp = Math.max(0f, 1f - (tick - lastTug) / 10f);
-
-        // sword: inches up with each tug and trembles after it
-        float raise = tugsDone == 0 ? 0f
-                : (tugsDone - 1) * RAISE_PER_TUG + RAISE_PER_TUG * ModelDisplay.easeOutCubic((tick - lastTug) / 4f);
         stuckSword.teleport(stuckTip.clone().add(0, raise, 0));
         float wob = (float) Math.sin(tick * 2.3) * 0.07f * amp;
         Transformation st = SwordStone.stuckTransform();
@@ -204,7 +230,44 @@ public final class StonePull extends BukkitRunnable {
                 new Quaternionf().rotateZ(SwordPose.DOWN_ROT + wob),
                 SwordStone.SWORD_SCALE, SwordStone.SWORD_SCALE, SwordStone.SWORD_SCALE, 2);
 
-        // stone: shudders
+        shakeStone(amp);
+    }
+
+    /** Height the sword has been lifted after this many successful pulls. */
+    private float raise(int pulls) { return pulls * perPull; }
+
+    /** A successful pull that does not free the sword yet: the sword stays one notch higher. */
+    private void notchDone() {
+        progress++;
+        SwordStone.setProgress(interaction, progress);
+        BY_PLAYER.remove(player.getUniqueId(), this);
+        world.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.8f, 0.8f + 0.15f * progress);
+        world.playSound(base, Sound.BLOCK_ANVIL_PLACE, 0.6f, 0.5f);
+        if (player.isOnline()) {
+            player.sendActionBar(Component.text("The blade shifts... " + progress + "/" + needed,
+                    TextColor.color(0xFFD866)));
+        }
+        restoreStatic();
+        cleanup();
+    }
+
+    /** Put the sword and the stone at rest, with the sword at the height of the current progress. */
+    private void restoreStatic() {
+        if (stuckSword.isValid()) {
+            stuckSword.teleport(stuckTip.clone().add(0, raise(progress), 0));
+            stuckSword.setInterpolationDuration(0);
+            stuckSword.setTransformation(SwordStone.stuckTransform());
+        }
+        for (Piece p : pieces) {
+            if (p.display.isValid()) {
+                p.display.setInterpolationDuration(0);
+                p.display.setTransformation(p.original);
+            }
+        }
+    }
+
+    /** The stone shudders (amp 0..1). */
+    private void shakeStone(float amp) {
         int idx = 0;
         for (Piece p : pieces) {
             float dx = (float) Math.sin(tick * 2.9 + idx) * 0.035f * amp;
@@ -216,11 +279,51 @@ public final class StonePull extends BukkitRunnable {
         }
     }
 
+    // ------------------------------------------------------------------ a failed pull
+    /** The blade will not come free: it slips back down into the stone and the player may try again. */
+    private void fail() {
+        failed = true;
+        failAt = tick;
+        BY_PLAYER.remove(player.getUniqueId(), this); // the player is free to move (and click again) right away
+
+        if (resetOnFail && progress > 0) {
+            progress = 0;
+            SwordStone.setProgress(interaction, 0);
+        }
+        stuckSword.setTeleportDuration(3);
+        stuckSword.teleport(stuckTip.clone().add(0, raise(progress), 0));
+
+        world.playSound(base, Sound.BLOCK_ANVIL_LAND, 1.0f, 1.6f);
+        world.playSound(base, Sound.BLOCK_STONE_PLACE, 2.0f, 0.5f);
+        world.playSound(base, Sound.BLOCK_CHAIN_BREAK, 1.5f, 0.6f);
+        if (player.isOnline()) {
+            player.sendActionBar(Component.text("The stone holds... try again.", NamedTextColor.RED));
+        }
+        // the magic fizzles out
+        if (circle != null) ModelDisplay.set(circle, 0, 0, 0, new Quaternionf().rotateY(tick * 0.05f), 0.01f, 1f, 0.01f, 8);
+        if (runes != null) ModelDisplay.set(runes, 0, 0, 0, new Quaternionf().rotateY(-tick * 0.09f), 0.01f, 1f, 0.01f, 8);
+    }
+
+    private void failPhase() {
+        int age = tick - failAt;
+        float amp = Math.max(0f, 1f - age / 8f);
+        float wob = (float) Math.sin(tick * 2.3) * 0.07f * amp;
+        Transformation st = SwordStone.stuckTransform();
+        ModelDisplay.set(stuckSword, st.getTranslation().x, st.getTranslation().y, st.getTranslation().z,
+                new Quaternionf().rotateZ(SwordPose.DOWN_ROT + wob),
+                SwordStone.SWORD_SCALE, SwordStone.SWORD_SCALE, SwordStone.SWORD_SCALE, 2);
+        shakeStone(amp);
+        for (Iterator<Ring> it = ringList.iterator(); it.hasNext(); ) {
+            if (!it.next().tick()) it.remove();
+        }
+        if (age >= 10) abort(); // restores the stuck pose at the current progress, clears effects, frees the stone
+    }
+
     // ------------------------------------------------------------------ phase 2: the heave
     private void rip() {
         ripped = true;
 
-        float raise = tugsDone * RAISE_PER_TUG;
+        float raise = raise(progress + 1);
 
         // Swap the persistent stuck sword for a temporary free-flying one (so a restart can never leave one in the
         // sky). It starts in EXACTLY the stuck pose (same billboard, same transform) so the swap is invisible.
@@ -269,24 +372,32 @@ public final class StonePull extends BukkitRunnable {
     }
 
     /**
-     * The sword rises out of the stone while turning over, smoothly, from blade-down to blade-up.
-     * The display keeps its vertical billboard the whole time, so nothing snaps; its pivot slides from
-     * "blade tip at the entity" to "sprite centre at the entity" as it flips.
+     * The sword is dragged straight up out of the stone (blade still down), and only once its tip has cleared the
+     * stone does it turn over, smoothly, from blade-down to blade-up. The display keeps its vertical billboard the
+     * whole time, so nothing snaps; its pivot slides from "blade tip at the entity" to "sprite centre at the entity".
      */
     private void risePhase() {
         if (freeSword == null || !freeSword.isValid() || handedOver) return;
         int age = tick - RIP;
         float S = SwordStone.SWORD_SCALE;
-
-        float rise = ModelDisplay.easeOutCubic(Math.min(1f, age / 28f));
-        float flip = ModelDisplay.easeInOut(Math.min(1f, age / (float) FLIP));
-
         float tipBelow = SwordPose.tipBelowCenter(S);
         float tipSide = SwordPose.tipSide(S);
-        float cy0 = (float) stuckTip.getY() + tugsDone * RAISE_PER_TUG + tipBelow; // centre while stuck
-        float cy1 = (float) base.getY() + 3.3f;                                    // hover height
-        float bob = age > 28 ? (float) Math.sin(age * 0.4) * 0.1f : 0f;
-        float cy = cy0 + (cy1 - cy0) * rise + bob;
+
+        float cy0 = (float) stuckTip.getY() + raise(progress + 1) + tipBelow;         // centre while stuck
+        float cyClear = (float) base.getY() + SwordStone.TOP + 0.35f + tipBelow;           // tip just above the stone
+        float cy1 = (float) base.getY() + 3.3f;                                            // hover height
+
+        float cy;
+        float flip;
+        float after = Math.max(0, age - PULL);
+        if (age <= PULL) {
+            cy = cy0 + (cyClear - cy0) * ModelDisplay.easeInOut(age / (float) PULL);
+            flip = 0f;
+        } else {
+            cy = cyClear + (cy1 - cyClear) * ModelDisplay.easeOutCubic(Math.min(1f, after / (FLIP + 10f)));
+            flip = ModelDisplay.easeInOut(Math.min(1f, after / (float) FLIP));
+        }
+        if (tick > REVEAL + 6) cy += (float) Math.sin((tick - REVEAL) * 0.4) * 0.1f;
 
         // pivot offset fades out as the blade comes up; the entity moves so the centre stays on its path
         float tx = -tipSide * (1f - flip);
@@ -297,11 +408,14 @@ public final class StonePull extends BukkitRunnable {
         spin += (0.3f + 0.2f * Math.min(1f, (tick - REVEAL) / 20f)) * spinIn;
 
         float angle = SwordPose.DOWN_ROT - (float) Math.PI * flip;
-        float sc = S * (1f - 0.2f * rise);
+        float sc = S * (1f - 0.2f * ModelDisplay.easeOutCubic(Math.min(1f, after / 28f)));
+
+        // a little strain-tremble while it is being dragged out
+        float tremble = age <= PULL ? (float) Math.sin(tick * 2.6) * 0.03f : 0f;
 
         freeSword.teleport(new Location(world, base.getX(), cy - ty, base.getZ()));
         ModelDisplay.set(freeSword, tx, ty, 0,
-                new Quaternionf().rotateY(spin).rotateZ(angle), sc, sc, sc, 2);
+                new Quaternionf().rotateY(spin).rotateZ(angle + tremble), sc, sc, sc, 2);
     }
 
     // ------------------------------------------------------------------ visuals
@@ -311,13 +425,13 @@ public final class StonePull extends BukkitRunnable {
     }
 
     private void animateCircle() {
-        if (circle != null && tick >= 30 && tick < COLLECT) {
-            float s = 5.5f * ModelDisplay.easeOutCubic((tick - 30) / 20f);
+        if (circle != null && tick >= CIRCLE_AT && tick < COLLECT) {
+            float s = 5.5f * ModelDisplay.easeOutCubic((tick - CIRCLE_AT) / 20f);
             if (tick >= REVEAL && tick - REVEAL < 4) s *= 1.2f;
             ModelDisplay.set(circle, 0, 0, 0, new Quaternionf().rotateY(tick * 0.05f), s, 1f, s, 2);
         }
-        if (runes != null && tick >= 36 && tick < COLLECT) {
-            float s = 4.4f * ModelDisplay.easeOutCubic((tick - 36) / 20f);
+        if (runes != null && tick >= RUNES_AT && tick < COLLECT) {
+            float s = 4.4f * ModelDisplay.easeOutCubic((tick - RUNES_AT) / 20f);
             ModelDisplay.set(runes, 0, 0, 0, new Quaternionf().rotateY(-tick * 0.09f), s, 1f, s, 2);
         }
     }
@@ -369,18 +483,7 @@ public final class StonePull extends BukkitRunnable {
     /** Cancelled before the sword came free: put everything back exactly as it was. */
     private void abort() {
         if (!isCancelled()) cancel();
-        if (stuckSword.isValid()) {
-            stuckSword.teleport(stuckTip);
-            Transformation st = SwordStone.stuckTransform();
-            stuckSword.setInterpolationDuration(0);
-            stuckSword.setTransformation(st);
-        }
-        for (Piece p : pieces) {
-            if (p.display.isValid()) {
-                p.display.setInterpolationDuration(0);
-                p.display.setTransformation(p.original);
-            }
-        }
+        restoreStatic();
         cleanup();
     }
 

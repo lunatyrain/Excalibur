@@ -16,6 +16,12 @@ divine-judgement:
   damage: 40.0      # 40 = 20 hearts
   hit-players: true
 
+# ---------------- Sword in the stone ----------------
+sword-stone:
+  pulls-needed: 4            # successful pulls it takes; every success lifts the sword one notch, the last one frees it
+  success-chance: 0.5        # chance that EACH pull (each right-click) works
+  fail-resets-progress: false  # true = a failed pull drops the sword back to the bottom of the stone
+
 avalon-sanctuary:
   cooldown: 40
   duration: 8       # seconds

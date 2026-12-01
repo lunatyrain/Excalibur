@@ -36,15 +36,16 @@ public final class SwordStone {
     /** Sword size and how far the blade is buried. */
     static final float SWORD_SCALE = 2.2f;
     static final float TOP = 1.15f;        // height of the boulder's top face
-    static final float DEPTH = 0.3f;       // how far the tip sinks into the stone
+    static final float DEPTH = 0.8f;       // how far the tip sinks into the stone (deep, so partial pulls stay buried)
 
-    private static NamespacedKey STONE_KEY, SWORD_KEY;
+    private static NamespacedKey STONE_KEY, SWORD_KEY, PROGRESS_KEY;
 
     private SwordStone() {}
 
     static void init(ExcaliburPlugin plugin) {
         STONE_KEY = new NamespacedKey(plugin, "stone_id");
         SWORD_KEY = new NamespacedKey(plugin, "stone_sword");
+        PROGRESS_KEY = new NamespacedKey(plugin, "stone_progress");
     }
 
     // ------------------------------------------------------------------ queries
@@ -53,6 +54,16 @@ public final class SwordStone {
     }
 
     static boolean isStone(Entity e) { return idOf(e) != null; }
+
+    /** How many successful pulls this stone has had so far (kept on the stone, so it survives restarts). */
+    static int progressOf(Interaction in) {
+        Integer v = in.getPersistentDataContainer().get(PROGRESS_KEY, PersistentDataType.INTEGER);
+        return v == null ? 0 : v;
+    }
+
+    static void setProgress(Interaction in, int v) {
+        in.getPersistentDataContainer().set(PROGRESS_KEY, PersistentDataType.INTEGER, v);
+    }
 
     static ItemDisplay swordOf(Interaction in) {
         String u = in.getPersistentDataContainer().get(SWORD_KEY, PersistentDataType.STRING);
@@ -98,7 +109,7 @@ public final class SwordStone {
 
         Interaction in = w.spawn(base, Interaction.class, e -> {
             e.setInteractionWidth(1.9f);
-            e.setInteractionHeight(2.7f);
+            e.setInteractionHeight(3.0f);
             e.setResponsive(true);
             e.setPersistent(true);
             e.getPersistentDataContainer().set(STONE_KEY, PersistentDataType.STRING, id);

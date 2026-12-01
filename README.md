@@ -15,9 +15,14 @@ custom models (`ItemDisplay` entities) - no particles.
 | `/excalibur summon [x y z]` | Same thing, works from command blocks too (`~ ~1 ~` is supported). |
 | `/excalibur clearstones` | Removes every stone in loaded chunks. |
 
-Right-click the stone (permission `excalibur.pull`, default on) and the player strains to pull the blade free:
-four tugs, a rumbling stone, a magic circle, then lightning (visual only), a pillar of light, and the sword
-flies to the player and is absorbed. The item is handed over at that moment. The player is rooted while pulling.
+Right-click the stone (permission `excalibur.pull`, default on) to pull. **Every right-click is one pull with a 50% chance
+to work** (`sword-stone.success-chance`). A successful pull lifts the blade one notch higher; it takes
+`sword-stone.pulls-needed` (default 4) successful pulls, and the last one rips it free: a magic circle blooms, the sword
+comes up out of the stone, turns over, lightning (visual only) and a pillar of light erupt, and the sword flies to the
+player and is absorbed. The item is handed over at that moment. A failed pull just budges the blade and nothing is gained
+(set `sword-stone.fail-resets-progress: true` to drop it back to the bottom instead). Progress belongs to the stone, is
+shared by everyone, and survives restarts. The blade starts buried deep, so a half-pulled sword is never out of the stone.
+The player is rooted during each pull. Stones made before this change keep their old position until re-summoned.
 
 **Collect animation:** picking Excalibur up (or `/excalibur give`) plays a circle, rising halos, a light pillar and a
 golden sword that rises, spins and plunges into the player. All models, no particles.
