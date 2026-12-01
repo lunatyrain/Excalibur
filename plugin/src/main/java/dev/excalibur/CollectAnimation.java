@@ -44,7 +44,7 @@ public final class CollectAnimation extends BukkitRunnable {
     private Runnable onAbsorb;
     private final List<Halo> halos = new ArrayList<>();
     private int tick = 0;
-    private float spin = 0f;
+    private float spin;
 
     /**
      * @param existingSword a sword display to take over (the stone pull hands its flying sword over), or null
@@ -52,14 +52,20 @@ public final class CollectAnimation extends BukkitRunnable {
      * @param onAbsorb      runs the moment the sword enters the player (give the item here), or null
      */
     public static void play(ExcaliburPlugin plugin, Player p, ItemDisplay existingSword, Runnable onAbsorb) {
-        new CollectAnimation(plugin, p, existingSword, onAbsorb).runTaskTimer(plugin, 0L, 1L);
+        play(plugin, p, existingSword, onAbsorb, 0f);
     }
 
-    private CollectAnimation(ExcaliburPlugin plugin, Player p, ItemDisplay existingSword, Runnable onAbsorb) {
+    /** @param startSpin the sword's current spin angle, so a taken-over sword keeps turning without a jump */
+    public static void play(ExcaliburPlugin plugin, Player p, ItemDisplay existingSword, Runnable onAbsorb, float startSpin) {
+        new CollectAnimation(plugin, p, existingSword, onAbsorb, startSpin).runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private CollectAnimation(ExcaliburPlugin plugin, Player p, ItemDisplay existingSword, Runnable onAbsorb, float startSpin) {
         this.plugin = plugin;
         this.player = p;
         this.world = p.getWorld();
         this.onAbsorb = onAbsorb;
+        this.spin = startSpin;
         Location feet = p.getLocation();
 
         circle = ModelDisplay.spawn(feet.clone().add(0, 0.03, 0),

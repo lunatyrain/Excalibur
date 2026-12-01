@@ -30,11 +30,17 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
     public void onEnable() {
         saveDefaultConfig();
         SwordStone.init(this);
+        ExcaliburItem.init(this);
         Bukkit.getPluginManager().registerEvents(new StoneListener(this), this);
         Bukkit.getPluginManager().registerEvents(new AbilityListener(this), this);
         Bukkit.getPluginManager().registerEvents(this, this);
         var cmd = getCommand("excalibur");
         if (cmd != null) { cmd.setExecutor(this); cmd.setTabCompleter(this); }
+
+        // keep every Excalibur's tooltip in sync with config.yml (cheap: only touches changed items)
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player p : Bukkit.getOnlinePlayers()) ExcaliburItem.refreshInventory(p);
+        }, 40L, 40L);
 
         // action bar cooldown HUD
         Bukkit.getScheduler().runTaskTimer(this, () -> {
@@ -89,6 +95,7 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
         if (!s.hasPermission("excalibur.admin")) { s.sendMessage(Component.text("No permission.", NamedTextColor.RED)); return true; }
         if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
             reloadConfig();
+            for (Player p : Bukkit.getOnlinePlayers()) ExcaliburItem.refreshInventory(p);
             s.sendMessage(Component.text("Excalibur config reloaded.", NamedTextColor.GOLD));
             return true;
         }

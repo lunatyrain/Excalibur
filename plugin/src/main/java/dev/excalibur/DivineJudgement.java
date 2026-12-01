@@ -44,7 +44,6 @@ public final class DivineJudgement extends BukkitRunnable {
     private final float radius;
     private final double damage;
     private final boolean hitPlayers;
-    private final double undeadMult;
 
     private final ItemDisplay circle;
     private final ItemDisplay runes;
@@ -82,9 +81,8 @@ public final class DivineJudgement extends BukkitRunnable {
         this.ground = ground;
         FileConfiguration cfg = plugin.getConfig();
         this.radius = (float) cfg.getDouble("divine-judgement.radius", 4.5);
-        this.damage = cfg.getDouble("divine-judgement.damage", 20.0);
+        this.damage = cfg.getDouble("divine-judgement.damage", 40.0);
         this.hitPlayers = cfg.getBoolean("divine-judgement.hit-players", true);
-        this.undeadMult = cfg.getDouble("divine-judgement.undead-multiplier", 1.5);
 
         circle = ModelDisplay.spawn(ground, "magic_circle_" + (1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(5)),
                 Display.Billboard.FIXED);
@@ -181,8 +179,7 @@ public final class DivineJudgement extends BukkitRunnable {
             double dz = le.getLocation().getZ() - ground.getZ();
             if (dx * dx + dz * dz > r2) continue;
 
-            double dmg = isUndead(le) ? damage * undeadMult : damage;
-            le.damage(dmg, caster);
+            le.damage(damage, caster);
             Vector away = new Vector(dx, 0, dz);
             if (away.lengthSquared() > 0.001) away.normalize().multiply(0.45);
             le.setVelocity(away.setY(0.9));
@@ -220,11 +217,5 @@ public final class DivineJudgement extends BukkitRunnable {
         for (ItemDisplay sw : swords) ModelDisplay.remove(sw);
         ModelDisplay.remove(beam);
         rings.forEach(Ring::kill);
-    }
-
-    static boolean isUndead(LivingEntity e) {
-        return e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof Phantom
-                || e instanceof Wither || e instanceof SkeletonHorse || e instanceof ZombieHorse
-                || e instanceof Zoglin;
     }
 }

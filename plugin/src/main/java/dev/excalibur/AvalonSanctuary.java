@@ -16,14 +16,14 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** A sacred circle that follows the caster: heals allies, burns the undead. */
+/** A sacred circle that follows the caster and heals only them. */
 public final class AvalonSanctuary extends BukkitRunnable {
     private final ExcaliburPlugin plugin;
     private final Player caster;
     private final World world;
     private final float radius;
     private final int duration;
-    private final double heal, undeadDmg;
+    private final double heal;
     private final ItemDisplay circle, runes;
     private final List<Ring> rings = new ArrayList<>();
     private int tick = 0;
@@ -40,7 +40,6 @@ public final class AvalonSanctuary extends BukkitRunnable {
         this.radius = (float) c.getDouble("avalon-sanctuary.radius", 6.0);
         this.duration = (int) (c.getDouble("avalon-sanctuary.duration", 8) * 20);
         this.heal = c.getDouble("avalon-sanctuary.heal-per-second", 2.0);
-        this.undeadDmg = c.getDouble("avalon-sanctuary.undead-damage-per-second", 4.0);
 
         Location feet = feet();
         circle = ModelDisplay.spawn(feet, "magic_circle_" + (1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(5)),
@@ -86,20 +85,10 @@ public final class AvalonSanctuary extends BukkitRunnable {
 
     private void pulse() {
         Location c = caster.getLocation();
-        double r2 = (double) radius * radius;
-        for (Entity e : world.getNearbyEntities(c, radius, 3, radius)) {
-            if (!(e instanceof LivingEntity le) || e instanceof ArmorStand) continue;
-            if (le.getLocation().distanceSquared(c) > r2 + 4) continue;
-
-            if (le instanceof Player p) {
-                AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
-                double cap = max == null ? 20 : max.getValue();
-                p.setHealth(Math.min(cap, p.getHealth() + heal));
-                p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 50, 0, true, false));
-            } else if (DivineJudgement.isUndead(le)) {
-                le.damage(undeadDmg, caster);
-            }
-        }
+        AttributeInstance max = caster.getAttribute(Attribute.MAX_HEALTH);
+        double cap = max == null ? 20 : max.getValue();
+        caster.setHealth(Math.min(cap, caster.getHealth() + heal));
+        caster.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 50, 0, true, false));
         world.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f, 1.5f);
     }
 

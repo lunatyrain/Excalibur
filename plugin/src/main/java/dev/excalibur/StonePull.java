@@ -43,8 +43,10 @@ public final class StonePull extends BukkitRunnable {
     private static final Map<UUID, StonePull> BY_PLAYER = new HashMap<>();
 
     private static final int[] TUGS = {8, 24, 40, 54};
-    private static final int RIP = 66;
-    private static final int COLLECT = 92;
+    private static final int RIP = 66;          // sword leaves the stone
+    private static final int FLIP = 16;         // ticks it takes to turn from blade-down to blade-up
+    private static final int REVEAL = RIP + FLIP; // upright: lightning, pillar of light, title
+    private static final int COLLECT = REVEAL + 26;
     private static final float RAISE_PER_TUG = 0.15f;
 
     private static final class Piece {
@@ -145,6 +147,7 @@ public final class StonePull extends BukkitRunnable {
             if (tick == 1) begin();
             if (!ripped) tugPhase();
             if (tick == RIP) rip();
+            if (tick == REVEAL) reveal();
             if (ripped) risePhase();
 
             animateCircle();
@@ -218,18 +221,32 @@ public final class StonePull extends BukkitRunnable {
         ripped = true;
 
         float raise = tugsDone * RAISE_PER_TUG;
-        Location tip = stuckTip.clone().add(0, raise, 0);
-        Location center = new Location(world, base.getX(), tip.getY() + SwordPose.tipBelowCenter(SwordStone.SWORD_SCALE), base.getZ());
 
-        // swap the persistent stuck sword for a free-flying temporary one (so a restart can never leave one in the sky)
+        // Swap the persistent stuck sword for a temporary free-flying one (so a restart can never leave one in the
+        // sky). It starts in EXACTLY the stuck pose (same billboard, same transform) so the swap is invisible.
         stuckSword.remove();
         interaction.remove();
-        freeSword = ModelDisplay.spawn(center, "excalibur", Display.Billboard.FIXED,
-                new Transformation(new Vector3f(), SwordPose.upSpin(0f),
-                        new Vector3f(SwordStone.SWORD_SCALE), new Quaternionf()));
+        freeSword = ModelDisplay.spawn(stuckTip.clone().add(0, raise, 0), "excalibur", Display.Billboard.VERTICAL,
+                SwordStone.stuckTransform());
         freeSword.setTeleportDuration(2);
 
-        // light show
+        // the stone cracks: pieces shove outwards a touch and stay that way
+        for (Piece p : pieces) {
+            Vector3f t = new Vector3f(p.original.getTranslation()).add(
+                    new Vector3f(p.outward).mul(0.12f)).add(0, 0.02f, 0);
+            ModelDisplay.setTransform(p.display, new Transformation(t, p.original.getLeftRotation(),
+                    p.original.getScale(), p.original.getRightRotation()), 4);
+        }
+
+        // the blade grinds free - the big light show waits until it is upright (see reveal())
+        world.playSound(base, Sound.BLOCK_STONE_BREAK, 3f, 0.5f);
+        world.playSound(base, Sound.ITEM_TRIDENT_RETURN, 2f, 0.8f);
+        world.playSound(base, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 2.5f, 0.5f);
+        world.playSound(base, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 2f, 0.6f);
+    }
+
+    /** The sword is upright: lightning, pillar of light, rings, title. */
+    private void reveal() {
         world.strikeLightningEffect(base);
         beam = ModelDisplay.spawn(base, "beam", Display.Billboard.FIXED);
         ModelDisplay.set(beam, 0, 24f, 0, new Quaternionf(), 0.3f, 48f, 0.3f, 0);
@@ -240,17 +257,8 @@ public final class StonePull extends BukkitRunnable {
             ModelDisplay.set(circle, 0, 0, 0, new Quaternionf().rotateY(tick * 0.05f), s, 1f, s, 2);
         }
 
-        // the stone cracks: pieces shove outwards a touch and stay that way
-        for (Piece p : pieces) {
-            Vector3f t = new Vector3f(p.original.getTranslation()).add(
-                    new Vector3f(p.outward).mul(0.12f)).add(0, 0.02f, 0);
-            ModelDisplay.setTransform(p.display, new Transformation(t, p.original.getLeftRotation(),
-                    p.original.getScale(), p.original.getRightRotation()), 4);
-        }
-
         world.playSound(base, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 4f, 1.2f);
         world.playSound(base, Sound.ITEM_TRIDENT_THUNDER, 3f, 0.7f);
-        world.playSound(base, Sound.BLOCK_STONE_BREAK, 3f, 0.5f);
         world.playSound(base, Sound.BLOCK_BEACON_ACTIVATE, 3f, 1.5f);
         world.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 2f, 1.5f);
 
@@ -260,17 +268,40 @@ public final class StonePull extends BukkitRunnable {
                 Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(3000), Duration.ofMillis(1000))));
     }
 
+    /**
+     * The sword rises out of the stone while turning over, smoothly, from blade-down to blade-up.
+     * The display keeps its vertical billboard the whole time, so nothing snaps; its pivot slides from
+     * "blade tip at the entity" to "sprite centre at the entity" as it flips.
+     */
     private void risePhase() {
         if (freeSword == null || !freeSword.isValid() || handedOver) return;
         int age = tick - RIP;
-        spin += 0.3f + 0.2f * Math.min(1f, age / 20f);
-        float t = ModelDisplay.easeOutCubic(Math.min(1f, age / 22f));
-        float y0 = (float) stuckTip.getY() + tugsDone * RAISE_PER_TUG + SwordPose.tipBelowCenter(SwordStone.SWORD_SCALE);
-        float y1 = (float) base.getY() + 3.3f;
-        float bob = age > 22 ? (float) Math.sin(age * 0.4) * 0.1f : 0f;
-        freeSword.teleport(new Location(world, base.getX(), y0 + (y1 - y0) * t + bob, base.getZ()));
-        float sc = SwordStone.SWORD_SCALE * (1f - 0.2f * t);
-        ModelDisplay.set(freeSword, 0, 0, 0, SwordPose.upSpin(spin), sc, sc, sc, 2);
+        float S = SwordStone.SWORD_SCALE;
+
+        float rise = ModelDisplay.easeOutCubic(Math.min(1f, age / 28f));
+        float flip = ModelDisplay.easeInOut(Math.min(1f, age / (float) FLIP));
+
+        float tipBelow = SwordPose.tipBelowCenter(S);
+        float tipSide = SwordPose.tipSide(S);
+        float cy0 = (float) stuckTip.getY() + tugsDone * RAISE_PER_TUG + tipBelow; // centre while stuck
+        float cy1 = (float) base.getY() + 3.3f;                                    // hover height
+        float bob = age > 28 ? (float) Math.sin(age * 0.4) * 0.1f : 0f;
+        float cy = cy0 + (cy1 - cy0) * rise + bob;
+
+        // pivot offset fades out as the blade comes up; the entity moves so the centre stays on its path
+        float tx = -tipSide * (1f - flip);
+        float ty = tipBelow * (1f - flip);
+
+        // spin only starts once the sword is upright, easing in
+        float spinIn = ModelDisplay.easeInOut((tick - REVEAL + 4) / 12f);
+        spin += (0.3f + 0.2f * Math.min(1f, (tick - REVEAL) / 20f)) * spinIn;
+
+        float angle = SwordPose.DOWN_ROT - (float) Math.PI * flip;
+        float sc = S * (1f - 0.2f * rise);
+
+        freeSword.teleport(new Location(world, base.getX(), cy - ty, base.getZ()));
+        ModelDisplay.set(freeSword, tx, ty, 0,
+                new Quaternionf().rotateY(spin).rotateZ(angle), sc, sc, sc, 2);
     }
 
     // ------------------------------------------------------------------ visuals
@@ -282,7 +313,7 @@ public final class StonePull extends BukkitRunnable {
     private void animateCircle() {
         if (circle != null && tick >= 30 && tick < COLLECT) {
             float s = 5.5f * ModelDisplay.easeOutCubic((tick - 30) / 20f);
-            if (ripped && tick - RIP < 4) s *= 1.2f;
+            if (tick >= REVEAL && tick - REVEAL < 4) s *= 1.2f;
             ModelDisplay.set(circle, 0, 0, 0, new Quaternionf().rotateY(tick * 0.05f), s, 1f, s, 2);
         }
         if (runes != null && tick >= 36 && tick < COLLECT) {
@@ -292,7 +323,7 @@ public final class StonePull extends BukkitRunnable {
     }
 
     private void animateBeam() {
-        int age = tick - RIP;
+        int age = tick - REVEAL;
         if (age > 26) {
             ModelDisplay.remove(beam);
             beam = null;
@@ -310,7 +341,7 @@ public final class StonePull extends BukkitRunnable {
         handedOver = true;
         BY_PLAYER.remove(player.getUniqueId(), this); // free the player right as the sword flies to them
         if (player.isOnline() && !player.isDead() && player.getWorld().equals(world)) {
-            CollectAnimation.play(plugin, player, freeSword, this::giveSword);
+            CollectAnimation.play(plugin, player, freeSword, this::giveSword, spin);
         } else {
             ModelDisplay.remove(freeSword);
             giveSword();

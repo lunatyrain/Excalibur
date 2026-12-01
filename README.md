@@ -5,8 +5,8 @@ custom models (`ItemDisplay` entities) - no particles.
 
 | Input | Ability |
 |---|---|
-| Right click | **Divine Judgement** - a magic circle blooms, halos rise, a giant Excalibur falls and stabs the ground, a pillar of light erupts. Area damage, bonus vs undead. |
-| Shift + Right click | **Avalon Sanctuary** - a circle follows you, healing players and burning undead. |
+| Right click | **Divine Judgement** - a magic circle blooms, halos rise, a giant Excalibur falls and stabs the ground, a pillar of light erupts. Area damage (20 hearts). |
+| Crouch + Right click | **Avalon Sanctuary** - a circle follows you and heals only you. |
 
 ## Sword in the Stone
 | Command | What it does |
