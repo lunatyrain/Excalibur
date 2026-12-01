@@ -43,7 +43,8 @@ public final class AvalonSanctuary extends BukkitRunnable {
         this.undeadDmg = c.getDouble("avalon-sanctuary.undead-damage-per-second", 4.0);
 
         Location feet = feet();
-        circle = ModelDisplay.spawn(feet, "magic_circle", Display.Billboard.FIXED);
+        circle = ModelDisplay.spawn(feet, "magic_circle_" + (1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(5)),
+                Display.Billboard.FIXED);
         runes = ModelDisplay.spawn(feet.clone().add(0, 0.03, 0), "halo", Display.Billboard.FIXED);
         world.playSound(feet, Sound.BLOCK_BEACON_POWER_SELECT, 2.0f, 1.2f);
         world.playSound(feet, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 2.0f, 0.6f);

@@ -48,7 +48,7 @@ public final class DivineJudgement extends BukkitRunnable {
 
     private final ItemDisplay circle;
     private final ItemDisplay runes;
-    private final ItemDisplay[] swords = new ItemDisplay[2];
+    private final ItemDisplay[] swords = new ItemDisplay[1];
     private ItemDisplay beam;
     private final List<Ring> rings = new ArrayList<>();
     private int tick = 0;
@@ -141,11 +141,11 @@ public final class DivineJudgement extends BukkitRunnable {
 
     private void spawnSword() {
         float[] t = tipOffset();
-        // two crossed copies (90 degrees apart) so the blade is visible from every side
-        for (int i = 0; i < 2; i++) {
+        // a single sword; the vertical billboard keeps it facing the viewer so it is never edge-on
+        for (int i = 0; i < swords.length; i++) {
             Location loc = ground.clone();
             loc.setYaw(i * 90f);
-            swords[i] = ModelDisplay.spawn(loc, "excalibur", Display.Billboard.FIXED,
+            swords[i] = ModelDisplay.spawn(loc, "excalibur", Display.Billboard.VERTICAL,
                     new org.bukkit.util.Transformation(new org.joml.Vector3f(t[0], t[1] + SWORD_DROP, 0),
                             new Quaternionf().rotateZ(DOWN_ROT),
                             new org.joml.Vector3f(SWORD_SCALE), new Quaternionf()));
