@@ -16,7 +16,7 @@ custom models (`ItemDisplay` entities) - no particles.
    ```yaml
    resource-pack:
      url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-     sha1: "d65c18bab145223630ad6f5f9a3b39255fa470e3"
+     sha1: "0a40e3a3296c6482f66675d97c9f7ed8a15531e9"
    ```
    (or install the pack through `server.properties`), then `/excalibur reload`.
 4. `/excalibur` gives you the sword. `/excalibur give <player>` gives it to someone else.
@@ -46,3 +46,8 @@ the right to share.
 `dist/Excalibur-ResourcePack.zip` is committed so its SHA-1 stays fixed. If you change anything in `resourcepack/`:
 re-zip its contents (`pack.mcmeta` at the zip root) over `dist/Excalibur-ResourcePack.zip`, run `sha1sum` on it,
 and update `sha1` in `config.yml`.
+
+## Regenerating the effect art
+`python tools/gen_assets.py` (needs `numpy` + `Pillow`) redraws the five magic circles, the rune halo, the
+10 slash frames (a port of the CC0 Godot shader *Procedural Cyclic Slash* by Alkaliii, recoloured yellow).
+Re-zip the pack and update the SHA-1 afterwards, as described above.

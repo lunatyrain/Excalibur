@@ -3,7 +3,7 @@
 # Leave url empty if you install the pack some other way (server.properties, Mojang-style, manually).
 resource-pack:
   url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-  sha1: "d65c18bab145223630ad6f5f9a3b39255fa470e3"
+  sha1: "0a40e3a3296c6482f66675d97c9f7ed8a15531e9"
   force: true
 
 # ---------------- Abilities ----------------

@@ -21,8 +21,9 @@ import java.util.List;
  * drops from the sky and stabs into the circle, and a pillar of light erupts.
  */
 public final class DivineJudgement extends BukkitRunnable {
-    private static final int SWORD_SPAWN = 16;   // tick the sword appears high in the sky
-    private static final int IMPACT = 24;        // tick the sword lands
+    private static final int SWORD_SPAWN = 12;   // tick the sword appears high in the sky
+    private static final int DROP_START = 17;    // tick it starts falling
+    private static final int IMPACT = 28;        // tick the sword lands
     private static final int BEAM_LIFE = 22;
     private static final int FADE = 52;
     private static final int END = 62;
@@ -30,9 +31,11 @@ public final class DivineJudgement extends BukkitRunnable {
     private static final float SWORD_SCALE = 8f;
     private static final float SWORD_DROP = 40f;
     private static final float BEAM_HEIGHT = 48f;
-    // measured from the sword texture: blade points 44 degrees up-right, tip sits here (blocks, sprite-centred)
-    private static final float TIP_X = 0.421875f, TIP_Y = 0.453125f;
-    private static final float DOWN_ROT = (float) Math.toRadians(-133.958);
+    // Item displays render the model flipped 180 degrees around Y, so the sprite (blade 44 degrees up-right
+    // in the texture) is MIRRORED in the transform's frame: blade at 136 degrees, tip at (-TIP_X, +TIP_Y).
+    // Rotating +133.958 degrees (not -) turns that blade straight down.
+    private static final float TIP_X = -0.421875f, TIP_Y = 0.453125f;
+    private static final float DOWN_ROT = (float) Math.toRadians(133.958);
 
     private final ExcaliburPlugin plugin;
     private final Player caster;
@@ -83,7 +86,8 @@ public final class DivineJudgement extends BukkitRunnable {
         this.hitPlayers = cfg.getBoolean("divine-judgement.hit-players", true);
         this.undeadMult = cfg.getDouble("divine-judgement.undead-multiplier", 1.5);
 
-        circle = ModelDisplay.spawn(ground, "magic_circle", Display.Billboard.FIXED);
+        circle = ModelDisplay.spawn(ground, "magic_circle_" + (1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(5)),
+                Display.Billboard.FIXED);
         runes = ModelDisplay.spawn(ground.clone().add(0, 0.03, 0), "halo", Display.Billboard.FIXED);
         world.playSound(ground, Sound.BLOCK_BEACON_ACTIVATE, 2.0f, 1.3f);
     }
@@ -100,7 +104,7 @@ public final class DivineJudgement extends BukkitRunnable {
                 world.playSound(ground, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2.5f, 0.8f + tick * 0.04f);
             }
             if (tick == SWORD_SPAWN) spawnSword();
-            if (tick == SWORD_SPAWN + 2) dropSword();
+            if (tick == DROP_START) dropSword();
             if (tick == IMPACT) impact();
             if (beam != null) animateBeam();
             if (tick == FADE) fadeOut();

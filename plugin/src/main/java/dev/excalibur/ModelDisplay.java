@@ -63,6 +63,16 @@ public final class ModelDisplay {
         d.setTransformation(new Transformation(new Vector3f(tx, ty, tz), rot, new Vector3f(sx, sy, sz), new Quaternionf()));
     }
 
+    /** Swap the model an existing display shows (used to play frame animations). */
+    public static void setModel(ItemDisplay d, String model) {
+        if (d == null || !d.isValid()) return;
+        ItemStack stack = new ItemStack(Material.PAPER);
+        ItemMeta meta = stack.getItemMeta();
+        meta.setItemModel(NamespacedKey.fromString("excalibur:" + model));
+        stack.setItemMeta(meta);
+        d.setItemStack(stack);
+    }
+
     public static void remove(ItemDisplay d) {
         if (d == null) return;
         LIVE.remove(d);
