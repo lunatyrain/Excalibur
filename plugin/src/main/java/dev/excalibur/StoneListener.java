@@ -56,17 +56,6 @@ public final class StoneListener implements Listener {
         StonePull.start(plugin, p, in);
     }
 
-    /** While pulling, the player is rooted (they can still look around). */
-    @EventHandler(ignoreCancelled = true)
-    public void onMove(PlayerMoveEvent e) {
-        if (!StonePull.isLocked(e.getPlayer())) return;
-        Location from = e.getFrom(), to = e.getTo();
-        if (to == null) return;
-        if (from.getX() != to.getX() || from.getZ() != to.getZ()) {
-            e.setTo(new Location(to.getWorld(), from.getX(), to.getY(), from.getZ(), to.getYaw(), to.getPitch()));
-        }
-    }
-
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         lastCollect.remove(e.getPlayer().getUniqueId());

@@ -22,7 +22,7 @@ comes up out of the stone, turns over, lightning (visual only) and a pillar of l
 player and is absorbed. The item is handed over at that moment. A failed pull just budges the blade and nothing is gained
 (set `sword-stone.fail-resets-progress: true` to drop it back to the bottom instead). Progress belongs to the stone, is
 shared by everyone, and survives restarts. The blade starts buried deep, so a half-pulled sword is never out of the stone.
-The player is rooted during each pull. Stones made before this change keep their old position until re-summoned.
+Pulling never locks your movement or camera, and the result of a pull shows on the very first click. Clicks made while a pull is still animating are ignored. Stones made before this change keep their old position until re-summoned.
 
 **Collect animation:** picking Excalibur up (or `/excalibur give`) plays a circle, rising halos, a light pillar and a
 golden sword that rises, spins and plunges into the player. All models, no particles.
