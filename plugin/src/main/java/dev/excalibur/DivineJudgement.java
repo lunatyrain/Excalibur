@@ -30,6 +30,9 @@ public final class DivineJudgement extends BukkitRunnable {
     private static final float SWORD_SCALE = 8f;
     private static final float SWORD_DROP = 40f;
     private static final float BEAM_HEIGHT = 48f;
+    // measured from the sword texture: blade points 44 degrees up-right, tip sits here (blocks, sprite-centred)
+    private static final float TIP_X = 0.421875f, TIP_Y = 0.453125f;
+    private static final float DOWN_ROT = (float) Math.toRadians(-133.958);
 
     private final ExcaliburPlugin plugin;
     private final Player caster;
@@ -42,7 +45,7 @@ public final class DivineJudgement extends BukkitRunnable {
 
     private final ItemDisplay circle;
     private final ItemDisplay runes;
-    private ItemDisplay sword;
+    private final ItemDisplay[] swords = new ItemDisplay[2];
     private ItemDisplay beam;
     private final List<Ring> rings = new ArrayList<>();
     private int tick = 0;
@@ -97,7 +100,7 @@ public final class DivineJudgement extends BukkitRunnable {
                 world.playSound(ground, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2.5f, 0.8f + tick * 0.04f);
             }
             if (tick == SWORD_SPAWN) spawnSword();
-            if (tick == SWORD_SPAWN + 1) dropSword();
+            if (tick == SWORD_SPAWN + 2) dropSword();
             if (tick == IMPACT) impact();
             if (beam != null) animateBeam();
             if (tick == FADE) fadeOut();
@@ -124,21 +127,34 @@ public final class DivineJudgement extends BukkitRunnable {
         }
     }
 
+    /** Translation that puts the (rotated, scaled) blade tip exactly at the entity origin, 0.3 below it. */
+    private float[] tipOffset() {
+        float c = (float) Math.cos(DOWN_ROT), sn = (float) Math.sin(DOWN_ROT);
+        float rx = TIP_X * c - TIP_Y * sn;
+        float ry = TIP_X * sn + TIP_Y * c;
+        return new float[]{-rx * SWORD_SCALE, -0.3f - ry * SWORD_SCALE};
+    }
+
     private void spawnSword() {
-        float tipDist = SWORD_SCALE * 0.62f;
-        Location loc = ground.clone().add(0, tipDist - 0.3, 0);   // blade tip sinks slightly into the floor
-        // blade pointing straight down (model tip is up-right -> rotate -135 degrees around Z),
-        // starting high in the sky with the final rotation already applied
-        sword = ModelDisplay.spawn(loc, "excalibur", Display.Billboard.VERTICAL,
-                new org.bukkit.util.Transformation(new org.joml.Vector3f(0, SWORD_DROP, 0),
-                        new Quaternionf().rotateZ((float) Math.toRadians(-135)),
-                        new org.joml.Vector3f(SWORD_SCALE), new Quaternionf()));
+        float[] t = tipOffset();
+        // two crossed copies (90 degrees apart) so the blade is visible from every side
+        for (int i = 0; i < 2; i++) {
+            Location loc = ground.clone();
+            loc.setYaw(i * 90f);
+            swords[i] = ModelDisplay.spawn(loc, "excalibur", Display.Billboard.FIXED,
+                    new org.bukkit.util.Transformation(new org.joml.Vector3f(t[0], t[1] + SWORD_DROP, 0),
+                            new Quaternionf().rotateZ(DOWN_ROT),
+                            new org.joml.Vector3f(SWORD_SCALE), new Quaternionf()));
+        }
         world.playSound(ground, Sound.ITEM_TRIDENT_THUNDER, 3.0f, 0.6f);
     }
 
     private void dropSword() {
-        ModelDisplay.set(sword, 0, 0, 0, new Quaternionf().rotateZ((float) Math.toRadians(-135)),
-                SWORD_SCALE, SWORD_SCALE, SWORD_SCALE, IMPACT - tick);
+        float[] t = tipOffset();
+        for (ItemDisplay sw : swords) {
+            ModelDisplay.set(sw, t[0], t[1], 0, new Quaternionf().rotateZ(DOWN_ROT),
+                    SWORD_SCALE, SWORD_SCALE, SWORD_SCALE, IMPACT - tick);
+        }
     }
 
     private void impact() {
@@ -187,9 +203,9 @@ public final class DivineJudgement extends BukkitRunnable {
     private void fadeOut() {
         ModelDisplay.set(circle, 0, 0, 0, new Quaternionf().rotateY(tick * 0.06f), 0.01f, 1f, 0.01f, 8);
         ModelDisplay.set(runes, 0, 0, 0, new Quaternionf().rotateY(-tick * 0.1f), 0.01f, 1f, 0.01f, 8);
-        if (sword != null) {
-            ModelDisplay.set(sword, 0, 0, 0, new Quaternionf().rotateZ((float) Math.toRadians(-135)),
-                    0.01f, 0.01f, 0.01f, 8);
+        for (ItemDisplay sw : swords) {
+            if (sw != null) ModelDisplay.set(sw, 0, -0.3f, 0,
+                    new Quaternionf().rotateZ(DOWN_ROT), 0.01f, 0.01f, 0.01f, 8);
         }
     }
 
@@ -197,7 +213,7 @@ public final class DivineJudgement extends BukkitRunnable {
         if (!isCancelled()) cancel();
         ModelDisplay.remove(circle);
         ModelDisplay.remove(runes);
-        ModelDisplay.remove(sword);
+        for (ItemDisplay sw : swords) ModelDisplay.remove(sw);
         ModelDisplay.remove(beam);
         rings.forEach(Ring::kill);
     }

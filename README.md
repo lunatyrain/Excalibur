@@ -1,6 +1,6 @@
 # Excalibur
 
-A holy longsword plugin for **Paper 1.21.4+** with a custom texture and abilities rendered entirely with
+A holy longsword plugin for **Paper 1.21.4+ (tested design; pack format covers 26.x)** with a custom texture and abilities rendered entirely with
 custom models (`ItemDisplay` entities) - no particles.
 
 | Input | Ability |
@@ -16,7 +16,7 @@ custom models (`ItemDisplay` entities) - no particles.
    ```yaml
    resource-pack:
      url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-     sha1: "5ec59d216017ee8c2aa6beb7d894ff4976ea7bd6"
+     sha1: "d65c18bab145223630ad6f5f9a3b39255fa470e3"
    ```
    (or install the pack through `server.properties`), then `/excalibur reload`.
 4. `/excalibur` gives you the sword. `/excalibur give <player>` gives it to someone else.

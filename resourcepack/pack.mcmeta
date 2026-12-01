@@ -1,10 +1,12 @@
 {
   "pack": {
-    "pack_format": 46,
     "description": "Excalibur - custom models",
-    "supported_formats": {
-      "min_inclusive": 46,
-      "max_inclusive": 99
-    }
+    "pack_format": 46,
+    "supported_formats": [
+      46,
+      300
+    ],
+    "min_format": 46,
+    "max_format": 300
   }
 }

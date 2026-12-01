@@ -49,10 +49,10 @@ public final class HolySlash extends BukkitRunnable {
         this.dir = eye.getDirection().normalize();
         this.pos = eye.clone().add(dir.clone().multiply(1.8)).add(0, -0.4, 0);
         this.pos.setYaw(eye.getYaw());
-        this.pos.setPitch(eye.getPitch());
+        this.pos.setPitch(0);   // keep the crescent perfectly upright
 
         flip = !flip;
-        this.roll = (float) Math.toRadians(flip ? 28 : -28);   // alternate diagonal sweeps
+        this.roll = 0f;   // dead straight
 
         display = ModelDisplay.spawn(pos, "slash", Display.Billboard.FIXED);
         world.playSound(pos, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, 0.7f);

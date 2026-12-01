@@ -76,12 +76,6 @@ public final class AvalonSanctuary extends BukkitRunnable {
             float s2 = s * 0.78f;
             ModelDisplay.set(runes, 0, 0, 0, new Quaternionf().rotateY(-tick * 0.09f), s2, 1f, s2, 2);
 
-            if (tick % 25 == 5) rings.add(new Ring(feet.clone().add(0, 0.05, 0), radius * 1.6f, 30, 5f));
-            for (Iterator<Ring> it = rings.iterator(); it.hasNext(); ) {
-                Ring r = it.next();
-                if (!r.tick()) it.remove();
-            }
-
             if (tick % 20 == 0) pulse();
         } catch (Throwable t) {
             plugin.getLogger().warning("Avalon Sanctuary error: " + t);
