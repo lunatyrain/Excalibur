@@ -24,11 +24,15 @@ jobs:
       - name: Build plugin jar
         run: mvn -B package --file plugin/pom.xml
 
-      # The pack zip is committed in dist/ so its SHA-1 never changes between builds.
-      # After editing resourcepack/, re-zip its CONTENTS into dist/ and update resource-pack-sha1 in server.properties.
+      # Uses the committed dist/ zip if there is one (so its SHA-1 stays the same between builds);
+      # otherwise zips the CONTENTS of resourcepack/ so the build never fails just because dist/ is missing.
       - name: Prepare resource pack
         run: |
-          cp dist/Excalibur-ResourcePack.zip Excalibur-ResourcePack.zip
+          if [ -f dist/Excalibur-ResourcePack.zip ]; then
+            cp dist/Excalibur-ResourcePack.zip Excalibur-ResourcePack.zip
+          else
+            (cd resourcepack && zip -r -X ../Excalibur-ResourcePack.zip .)
+          fi
           sha1sum Excalibur-ResourcePack.zip | tee resourcepack.sha1
 
       - uses: actions/upload-artifact@v4
