@@ -24,12 +24,9 @@ jobs:
       - name: Build plugin jar
         run: mvn -B package --file plugin/pom.xml
 
-      # The pack zip is committed in dist/ so its SHA-1 never changes between builds.
-      # After editing resourcepack/, re-zip its CONTENTS into dist/ and update sha1 in config.yml.
+      # The resource pack is separate from the plugin; it is only attached as a download.
       - name: Prepare resource pack
-        run: |
-          cp dist/Excalibur-ResourcePack.zip Excalibur-ResourcePack.zip
-          sha1sum Excalibur-ResourcePack.zip | tee resourcepack.sha1
+        run: cp dist/Excalibur-ResourcePack.zip Excalibur-ResourcePack.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -37,7 +34,6 @@ jobs:
           path: |
             plugin/target/Excalibur-*.jar
             Excalibur-ResourcePack.zip
-            resourcepack.sha1
 
       # Pushing a tag like v1.0.0 publishes a release with the jar + pack attached
       - name: Create release
@@ -47,4 +43,3 @@ jobs:
           files: |
             plugin/target/Excalibur-*.jar
             Excalibur-ResourcePack.zip
-            resourcepack.sha1
