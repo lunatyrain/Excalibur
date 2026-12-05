@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tiny helper around ItemDisplay entities that render the custom models
- * from an externally installed resource pack (excalibur:magic_circle_1..5, :halo, :beam, :excalibur).
+ * from the resource pack (excalibur:magic_circle_1..5, :halo, :beam, :excalibur).
  * No particles anywhere - everything is a real model.
  */
 public final class ModelDisplay {
