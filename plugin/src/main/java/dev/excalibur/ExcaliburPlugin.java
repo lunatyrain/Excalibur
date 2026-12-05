@@ -10,18 +10,14 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabExecutor {
-    private static final UUID PACK_ID = UUID.fromString("e8c4ab12-7d6f-4a3e-9b1c-0a1e5ca11b00");
     private final Cooldowns cooldowns = new Cooldowns();
 
     public Cooldowns cooldowns() { return cooldowns; }
@@ -69,21 +65,6 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
             if (i < all.length - 1) out = out.append(Component.text("  |  ", NamedTextColor.DARK_GRAY));
         }
         return out;
-    }
-
-    // ------------------------------------------------------------ resource pack
-    @EventHandler
-    public void onJoin(PlayerJoinEvent e) {
-        String url = getConfig().getString("resource-pack.url", "");
-        if (url == null || url.isBlank()) return;
-        String sha = getConfig().getString("resource-pack.sha1", "");
-        byte[] hash = null;
-        if (sha != null && sha.length() == 40) {
-            try { hash = HexFormat.of().parseHex(sha); } catch (IllegalArgumentException ignored) {}
-        }
-        e.getPlayer().setResourcePack(PACK_ID, url, hash,
-                Component.text("Excalibur needs its custom models."),
-                getConfig().getBoolean("resource-pack.force", true));
     }
 
     @EventHandler

@@ -30,16 +30,11 @@ golden sword that rises, spins and plunges into the player. All models, no parti
 Stats match a vanilla netherite sword (+7 damage, -2.4 attack speed).
 
 ## Install
-1. Download `Excalibur-<version>.jar` and `Excalibur-ResourcePack.zip` from the [latest release](../../releases/latest).
-2. Put the jar in your server's `plugins/` folder and start the server once.
-3. In `plugins/Excalibur/config.yml` set:
-   ```yaml
-   resource-pack:
-     url: "https://github.com/lunatyrain/Excalibur/releases/latest/download/Excalibur-ResourcePack.zip"
-     sha1: "1ee591a0a37c255fbbc3bf84997f5254e0f1929d"
-   ```
-   (or install the pack through `server.properties`), then `/excalibur reload`.
-4. `/excalibur` gives you the sword. `/excalibur give <player>` gives it to someone else.
+1. Download `Excalibur-<version>.jar` and put it in your server's `plugins/` folder, then start the server.
+2. Install the resource pack **separately** - the plugin no longer sends or hosts any pack. Use
+   `Excalibur-ResourcePack.zip` (or the combined Excalibur + Leviathan pack): drop it in each player's
+   `resourcepacks/` folder, or set it in `server.properties` (`resource-pack=` / `resource-pack-sha1=`).
+3. `/excalibur` gives you the sword. `/excalibur give <player>` gives it to someone else.
 
 ## Build from source
 ```
@@ -49,7 +44,7 @@ The jar ends up in `plugin/target/`. The resource pack is the `resourcepack/` fo
 (so `pack.mcmeta` is at the zip root).
 
 ## Releasing
-Push a tag and GitHub Actions builds and publishes everything:
+Push a tag and GitHub Actions builds and publishes the jar and the pack as separate downloads:
 ```
 git tag v1.0.0
 git push origin v1.0.0
@@ -62,11 +57,11 @@ All damage, radius, range and cooldown values are in `plugins/Excalibur/config.y
 Sword and effect textures are pixel art made for this project. Make sure you only publish art you have
 the right to share.
 
-## Updating the resource pack
-`dist/Excalibur-ResourcePack.zip` is committed so its SHA-1 stays fixed. If you change anything in `resourcepack/`:
-re-zip its contents (`pack.mcmeta` at the zip root) over `dist/Excalibur-ResourcePack.zip`, run `sha1sum` on it,
-and update `sha1` in `config.yml`.
+## Resource pack
+The pack lives in `resourcepack/` and is shipped as `dist/Excalibur-ResourcePack.zip`. It is independent of the
+plugin: changing it never requires rebuilding the jar. Re-zip its contents (`pack.mcmeta` at the zip root) over the
+dist file after editing.
 
 ## Regenerating the effect art
 `python tools/gen_assets.py` (needs `numpy` + `Pillow`) redraws the five magic circles and the rune halo.
-Re-zip the pack and update the SHA-1 afterwards, as described above.
+Re-zip the pack afterwards.
