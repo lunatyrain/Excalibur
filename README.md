@@ -6,7 +6,9 @@ custom models (`ItemDisplay` entities) - no particles.
 | Input | Ability |
 |---|---|
 | Right click | **Divine Judgement** - a magic circle blooms, halos rise, a giant Excalibur falls and stabs the ground, a pillar of light erupts. Area damage (20 hearts). |
-| Crouch + Right click | **Avalon Sanctuary** - a circle follows you and heals only you. |
+| Crouch + Right click | **Avalon Sanctuary** - a circle follows you and heals you and the players you trust (inside the circle). |
+
+**Trust list:** `/excalibur trust <player>`, `/excalibur untrust <player>`, `/excalibur trustlist` (permission `excalibur.use`, default on). Each wielder has their own list, saved in `plugins/Excalibur/trust.yml`. Divine Judgement never hurts you, players you trust, or their tamed pets; everyone and everything else in the blast is hit.
 
 ## Sword in the Stone
 | Command | What it does |

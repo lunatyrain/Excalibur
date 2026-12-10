@@ -3,7 +3,9 @@ package dev.excalibur;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -14,9 +16,14 @@ public final class AbilityListener implements Listener {
 
     public AbilityListener(ExcaliburPlugin plugin) { this.plugin = plugin; }
 
-    @EventHandler
+    // HIGHEST so protection plugins (e.g. CombatSpawn's spawn protection, which denies item use at HIGH)
+    // have already had their say by the time we look at the event.
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent e) {
         if (e.getHand() != EquipmentSlot.HAND) return;
+        // Item use was denied by another plugin (spawn protection, claims, ...): no abilities there.
+        if (plugin.getConfig().getBoolean("respect-protection", true)
+                && e.useItemInHand() == Event.Result.DENY) return;
         Player p = e.getPlayer();
         if (!ExcaliburItem.is(e.getItem()) || !p.hasPermission("excalibur.use")) return;
 

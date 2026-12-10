@@ -1,3 +1,7 @@
+# true = Excalibur's abilities do nothing where another plugin denies item use
+# (e.g. inside CombatSpawn's spawn protection). The sword stone still works everywhere.
+respect-protection: true
+
 # ---------------- Abilities ----------------
 # Right click        -> Divine Judgement
 # Crouch + Right click-> Avalon Sanctuary
@@ -18,4 +22,4 @@ avalon-sanctuary:
   cooldown: 40
   duration: 8       # seconds
   radius: 6.0
-  heal-per-second: 2.0   # heals only the caster
+  heal-per-second: 2.0   # heals the caster and players they /excalibur trust

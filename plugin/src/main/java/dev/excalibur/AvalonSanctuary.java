@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** A sacred circle that follows the caster and heals only them. */
+/** A sacred circle that follows the caster and heals them plus any trusted players standing in it. */
 public final class AvalonSanctuary extends BukkitRunnable {
     private final ExcaliburPlugin plugin;
     private final Player caster;
@@ -85,11 +85,19 @@ public final class AvalonSanctuary extends BukkitRunnable {
 
     private void pulse() {
         Location c = caster.getLocation();
-        AttributeInstance max = caster.getAttribute(Attribute.MAX_HEALTH);
-        double cap = max == null ? 20 : max.getValue();
-        caster.setHealth(Math.min(cap, caster.getHealth() + heal));
-        caster.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 50, 0, true, false));
+        healAndShield(caster);
+        for (Player other : world.getNearbyPlayers(c, radius)) {
+            if (other.equals(caster) || other.isDead()) continue;
+            if (plugin.trust().isTrusted(caster.getUniqueId(), other.getUniqueId())) healAndShield(other);
+        }
         world.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f, 1.5f);
+    }
+
+    private void healAndShield(Player p) {
+        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
+        double cap = max == null ? 20 : max.getValue();
+        p.setHealth(Math.min(cap, p.getHealth() + heal));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 50, 0, true, false));
     }
 
     private void finish() {

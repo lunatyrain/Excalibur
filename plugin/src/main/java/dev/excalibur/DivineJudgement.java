@@ -175,6 +175,9 @@ public final class DivineJudgement extends BukkitRunnable {
         for (Entity e : world.getNearbyEntities(ground, radius, 10, radius)) {
             if (!(e instanceof LivingEntity le) || le.equals(caster) || e instanceof ArmorStand) continue;
             if (e instanceof Player && !hitPlayers) continue;
+            if (e instanceof Player tp && plugin.trust().isTrusted(caster.getUniqueId(), tp.getUniqueId())) continue;
+            if (e instanceof Tameable pet && pet.getOwnerUniqueId() != null
+                    && plugin.trust().isTrusted(caster.getUniqueId(), pet.getOwnerUniqueId())) continue;
             double dx = le.getLocation().getX() - ground.getX();
             double dz = le.getLocation().getZ() - ground.getZ();
             if (dx * dx + dz * dz > r2) continue;

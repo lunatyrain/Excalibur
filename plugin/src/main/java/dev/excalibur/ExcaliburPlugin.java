@@ -19,12 +19,15 @@ import java.util.Map;
 
 public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabExecutor {
     private final Cooldowns cooldowns = new Cooldowns();
+    private TrustManager trust;
 
     public Cooldowns cooldowns() { return cooldowns; }
+    public TrustManager trust() { return trust; }
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        trust = new TrustManager(this);
         SwordStone.init(this);
         ExcaliburItem.init(this);
         Bukkit.getPluginManager().registerEvents(new StoneListener(this), this);
@@ -73,6 +76,13 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
     // ------------------------------------------------------------ command
     @Override
     public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
+        if (a.length >= 1) {
+            String sub = a[0].toLowerCase();
+            if (sub.equals("trust") || sub.equals("untrust") || sub.equals("trustlist")) {
+                handleTrust(s, sub, a);
+                return true;
+            }
+        }
         if (!s.hasPermission("excalibur.admin")) { s.sendMessage(Component.text("No permission.", NamedTextColor.RED)); return true; }
         if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
             reloadConfig();
@@ -106,11 +116,66 @@ public final class ExcaliburPlugin extends JavaPlugin implements Listener, TabEx
         return true;
     }
 
+    /** /excalibur trust <player> | untrust <player> | trustlist. Open to anyone with excalibur.use. */
+    private void handleTrust(CommandSender s, String sub, String[] a) {
+        if (!(s instanceof Player me)) {
+            s.sendMessage(Component.text("Only players have a trust list.", NamedTextColor.RED));
+            return;
+        }
+        if (!me.hasPermission("excalibur.use")) {
+            s.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+            return;
+        }
+        if (sub.equals("trustlist")) {
+            var ids = trust.of(me.getUniqueId());
+            if (ids.isEmpty()) {
+                me.sendMessage(Component.text("You trust nobody. Use /excalibur trust <player>.", NamedTextColor.GOLD));
+                return;
+            }
+            String names = ids.stream().map(id -> {
+                String n = Bukkit.getOfflinePlayer(id).getName();
+                return n == null ? id.toString() : n;
+            }).sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
+            me.sendMessage(Component.text("Trusted: " + names, NamedTextColor.GOLD));
+            return;
+        }
+        if (a.length < 2) {
+            me.sendMessage(Component.text("Usage: /excalibur " + sub + " <player>", NamedTextColor.RED));
+            return;
+        }
+        org.bukkit.OfflinePlayer target = Bukkit.getPlayerExact(a[1]);
+        if (target == null) target = Bukkit.getOfflinePlayerIfCached(a[1]);
+        if (target == null) {
+            me.sendMessage(Component.text("Unknown player (they must have joined this server before).", NamedTextColor.RED));
+            return;
+        }
+        String name = target.getName() == null ? a[1] : target.getName();
+        if (target.getUniqueId().equals(me.getUniqueId())) {
+            me.sendMessage(Component.text("You always trust yourself.", NamedTextColor.RED));
+            return;
+        }
+        if (sub.equals("trust")) {
+            boolean added = trust.add(me.getUniqueId(), target.getUniqueId());
+            me.sendMessage(Component.text(added ? name + " is now trusted: Avalon Sanctuary heals them and Divine Judgement spares them."
+                    : name + " is already trusted.", NamedTextColor.GOLD));
+        } else {
+            boolean removed = trust.remove(me.getUniqueId(), target.getUniqueId());
+            me.sendMessage(Component.text(removed ? name + " is no longer trusted." : name + " wasn't trusted.", NamedTextColor.GOLD));
+        }
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
-        if (a.length == 1) return List.of("give", "reload", "summon", "clearstones");
-        if (a.length == 2 && a[0].equalsIgnoreCase("give"))
+        if (a.length == 1) {
+            List<String> subs = new java.util.ArrayList<>(List.of("trust", "untrust", "trustlist"));
+            if (s.hasPermission("excalibur.admin")) subs.addAll(List.of("give", "reload", "summon", "clearstones"));
+            return subs;
+        }
+        if (a.length == 2 && (a[0].equalsIgnoreCase("give") || a[0].equalsIgnoreCase("trust")))
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        if (a.length == 2 && a[0].equalsIgnoreCase("untrust") && s instanceof Player me)
+            return trust.of(me.getUniqueId()).stream().map(id -> Bukkit.getOfflinePlayer(id).getName())
+                    .filter(java.util.Objects::nonNull).toList();
         return List.of();
     }
 }
